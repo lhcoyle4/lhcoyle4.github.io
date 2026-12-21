@@ -272,7 +272,7 @@ function draw(){ fov();
  let html='';
  for(let y=0;y<H;y++){ for(let x=0;x<W;x++){
   if(!G.seen[y][x]){html+=' ';continue}
-  let c=G.map[y][x]; if(c==='S')c=' '; if(c===' ')c='#'; if(c==='#')c='\u00b7';
+  let c=G.map[y][x]; if(c==='S')c=' '; if(c===' ')c='#'; if(c==='#')c='.';
   let cls=G.vis[y][x]?'':'dim';
   if(G.vis[y][x]){ const f=G.floor.find(f=>f.x===x&&f.y===y);
    if(f){c=f.def.g;cls='item'}
