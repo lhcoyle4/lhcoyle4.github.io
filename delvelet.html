@@ -133,7 +133,12 @@ function los(x0,y0,x1,y1){ let dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),
   const e2=2*err; if(e2>=dy){err+=dy;x0+=sx} if(e2<=dx){err+=dx;y0+=sy} } }
 function fov(){ G.vis=Array.from({length:H},()=>Array(W).fill(0));
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){ const dx=x-PL().x,dy=y-PL().y;
-  if(dx*dx+dy*dy<=64&&los(PL().x,PL().y,x,y)){G.vis[y][x]=1;G.seen[y][x]=1} } }
+  if(dx*dx+dy*dy<=64&&los(PL().x,PL().y,x,y)){G.vis[y][x]=1;G.seen[y][x]=1} }
+ /* walls bordering anything seen are themselves seen, as '#' */
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++)
+  if(!G.seen[y][x]&&(G.map[y][x]===' '||G.map[y][x]==='S'))
+   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)
+    if(inb(x+dx,y+dy)&&G.vis[y+dy][x+dx])G.seen[y][x]=1; }
 function maybeDrop(e){ if(!e.def)return;
  const gold=rr(0,e.def.hp+e.def.atk*3+G.depth*2);
  if(gold>0){G.gold+=gold;G.msg=`You loot ${gold} gold from the ${e.def.name}.`}
@@ -277,7 +282,7 @@ function draw(){ fov();
  let html='';
  for(let y=0;y<H;y++){ for(let x=0;x<W;x++){
   if(!G.seen[y][x]){html+=' ';continue}
-  let c=G.map[y][x]; if(c==='S')c=' '; if(c===' ')c='#'; if(c==='#')c='.';
+  let c=G.map[y][x]; if(c==='S')c='#'; else if(c===' ')c='#'; else if(c==='#')c='.';
   let cls=G.vis[y][x]?'':'dim';
   if(G.vis[y][x]){ const f=G.floor.find(f=>f.x===x&&f.y===y);
    if(f){c=f.def.g;cls='item'}
