@@ -7,12 +7,12 @@ display:flex;flex-direction:column;align-items:center;margin:16px}
 h1{font-size:18px;margin:4px} #game{line-height:1.05;font-size:15px;white-space:pre;
 background:#000;padding:12px;border:1px solid #30363d;border-radius:8px;outline:none}
 #status{margin:8px;font-size:14px} #help{color:#8b949e;font-size:12px;max-width:760px;text-align:center}
-.dim{color:#3d4451}.pl{color:#f0c040;font-weight:bold}.mon{color:#f85149}
+.dim{color:#57606a}.wall{color:#8b949e;font-weight:bold}.pl{color:#f0c040;font-weight:bold}.mon{color:#f85149}
 .item{color:#39c5cf}.trap{color:#bc8cff}.gold{color:#e3b341}
 button{background:#161b22;color:#c9d1d9;border:1px solid #30363d;border-radius:6px;
 padding:6px 12px;margin:4px;cursor:pointer;font-family:inherit}
 </style></head><body>
-<h1>⚔️ Delvelet</h1>
+<h1>⚔️ Delvelet <span style="color:#8b949e;font-size:12px">v7.7 walls</span></h1>
 <div id="status"></div>
 <div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;justify-content:center">
 <div id="game" tabindex="0"></div>
@@ -283,7 +283,7 @@ function draw(){ fov();
  for(let y=0;y<H;y++){ for(let x=0;x<W;x++){
   if(!G.seen[y][x]){html+=' ';continue}
   let c=G.map[y][x]; if(c==='S')c='#'; else if(c===' ')c='#'; else if(c==='#')c='.';
-  let cls=G.vis[y][x]?'':'dim';
+  let cls=c==='#'?'wall':(G.vis[y][x]?'':'dim');
   if(G.vis[y][x]){ const f=G.floor.find(f=>f.x===x&&f.y===y);
    if(f){c=f.def.g;cls='item'}
    const t=G.traps.find(t=>t.known&&t.x===x&&t.y===y);
