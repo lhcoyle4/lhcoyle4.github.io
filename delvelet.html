@@ -22,7 +22,7 @@ border-radius:8px;padding:10px;font-size:12.5px;line-height:1.5"></div></div></d
 <button onclick="saveGame()">Save</button><button onclick="loadGame()">Load</button></div>
 <p id="help">hjkl / arrows / yubn / numpad move (5 = wait) · bump to attack or trade · g pick up · i inventory
 (letter = wield/wear/quaff/eat/read, d+letter drop) · s search · &gt; descend · S save · L load · q quit<br>
-Scrolls are rare and drop from casters. Prices = scarcity × greed × environment; charisma nudges.
+F2 = debug mode (rolls/math in log) · Scrolls are rare and drop from casters. Prices = scarcity × greed × environment; charisma nudges.
 <a href="https://github.com/lhcoyle4/delvelet" style="color:#58a6ff">Source &amp; roadmap</a></p>
 <script>
 "use strict";
@@ -151,10 +151,11 @@ function log(msg){ G.log.unshift(`<div><span class="dim">T${G.turn}</span> ${msg
 const PARTS=['shoulder','ribs','thigh','arm','chest','flank','jaw','knee'];
 const VERBS=['slash','stab','club','rake','smash','pierce','hack','jab'];
 function attack(a,d){ const an=a.def?a.def.name:'You',dn=d.def?d.def.name:'you';
+ const hitRoll=ri(100);
  const wpn=a===PL()&&G.wielded>=0?G.inv[G.wielded].name:(a.def?'claws':'fists');
- if(ri(100)<25){const rm=roomAt(a.x,a.y);
+ if(hitRoll<25){const rm=roomAt(a.x,a.y);
   G.msg=`${an} swing${a.def?'s':''} ${wpn} at ${dn} — miss${rm?`, footing poor on ${rm.theme.foot}`:''}! (${dn} HP ${Math.max(0,d.hp)}/${d.maxhp})`;
-  log(G.msg);return}
+  log(G.msg+(DEBUG?` [hit roll ${hitRoll} < 25 needed]` :''));return}
  const raw=rr(1,a.atk),dmg=Math.max(1,raw-d.arm); d.hp-=dmg;
  G.msg=`${an} ${VERBS[ri(VERBS.length)]}${a.def?'s':''} ${dn}'s ${PARTS[ri(PARTS.length)]} with ${wpn}: ${dmg} dmg`+
   `${d.arm?` (${raw}-${d.arm} armor)`:''}. ${dn} HP ${Math.max(0,d.hp)}/${d.maxhp}`+
@@ -225,7 +226,7 @@ const basePrice=d=>({W:d.power*15,A:d.power*20,P:30,F:5+d.power,S:150}[d.kind]||
 const scarcity=d=>d.kind==='S'?300:d.kind==='F'?100+G.depth*15:d.kind==='P'?120:100;
 function priceOf(d){ let cha=100-(G.cha-10); cha=Math.max(90,Math.min(110,cha));
  return Math.max(1,Math.floor(basePrice(d)*scarcity(d)/100*G.greed/100*cha/100)); }
-let trader=null;
+let trader=null, DEBUG=false;
 function openTrade(t){ trader=t; G.mode='trade';
  if(!G.wares.length){ const shop=t.def.g==='H';
   G.greed=shop?70+((t.x*31+t.y*17)%41):80+((t.x*31+t.y*17+G.depth*13)%81);
@@ -298,6 +299,9 @@ function loadGame(){ try{ const s=JSON.parse(localStorage.delvelet);
   G.wares=s.wares.map(i=>ITEMS[i]); G.mode='play'; G.msg='Game loaded.';
  }catch(e){ G.msg='No save found.' } draw(); }
 document.addEventListener('keydown',ev=>{
+ if(ev.key==='F2'||ev.key==='`'){ev.preventDefault();DEBUG=!DEBUG;
+  G.msg='Debug mode '+(DEBUG?'ON — rolls and math shown in log.':'OFF.');
+  log(G.msg);draw();return}
  if(G.over&&ev.key!=='q')return;
  let k=ev.key;
  const arrows={ArrowUp:'k',ArrowDown:'j',ArrowLeft:'h',ArrowRight:'l'};
