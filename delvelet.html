@@ -16,8 +16,8 @@ padding:6px 12px;margin:4px;cursor:pointer;font-family:inherit}
 <div id="status"></div>
 <div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;justify-content:center">
 <div id="game" tabindex="0"></div>
-<div id="log" style="width:320px;height:380px;overflow-y:auto;background:#000;border:1px solid #30363d;
-border-radius:8px;padding:10px;font-size:12.5px;line-height:1.5"></div></div>
+<div style="display:flex;flex-direction:column;gap:12px"><div id="look" style="width:320px;background:#0d1117;border:1px solid #30363d;border-radius:8px;padding:10px;font-size:13px;line-height:1.5;color:#a5d6a7;font-style:italic"></div><div id="log" style="width:320px;height:380px;overflow-y:auto;background:#000;border:1px solid #30363d;
+border-radius:8px;padding:10px;font-size:12.5px;line-height:1.5"></div></div></div>
 <div><button onclick="newGame()">New game</button>
 <button onclick="saveGame()">Save</button><button onclick="loadGame()">Load</button></div>
 <p id="help">hjkl / arrows / yubn move · bump to attack or trade · g pick up · i inventory
@@ -50,6 +50,21 @@ const ITEMS=[
 let rng=1; const rnd=()=>{rng^=rng<<13;rng^=rng>>>17;rng^=rng<<5;rng>>>=0;return rng};
 const ri=n=>rnd()%n, rr=(a,b)=>a+ri(b-a+1);
 let G;
+const THEMES=[
+ {name:'dripping cavern',look:'Stalactites drip crystal-salted water. Each drop echoes, eerie and slow.',foot:'slick stone'},
+ {name:'sandy hollow',look:'Pale sand drifts over old bones. The air tastes of dust and iron.',foot:'loose sand'},
+ {name:'mossy chamber',look:'Thick moss swallows sound. Spores drift in your light like snow.',foot:'spongy moss'},
+ {name:'flooded vault',look:'Ankle-deep black water mirrors the ceiling. Something ripples far off.',foot:'shifting water'},
+ {name:'ashen ruin',look:'Ash coats broken pillars. Old scorch marks climb the walls.',foot:'crunching ash'},
+ {name:'crystal grotto',look:'Amethyst clusters hum faintly, refracting your light into violet shards.',foot:'crystal grit'},
+ {name:'root-choked den',look:'Pale roots thread the ceiling, dripping sap. It smells green and sweet.',foot:'tangled roots'},
+ {name:'bone ossuary',look:'Skulls are stacked in careful rows. Someone tended this place once.',foot:'scattered bones'}];
+function roomAt(x,y){ return (G.rooms||[]).find(r=>x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h); }
+function lookText(){ const r=roomAt(PL().x,PL().y);
+ const near=G.ent.slice(1).filter(e=>e.hp>0&&G.vis[e.y][e.x]).map(e=>e.def.name);
+ let base=r?r.theme.look:'A cramped corridor. Your light barely reaches the next bend.';
+ if(near.length)base+=` Nearby: ${[...new Set(near)].join(', ')}.`;
+ return base.slice(0,140); }
 function newGame(seed){ rng=(seed||Date.now())>>>0||1;
  G={map:[],seen:[],vis:[],ent:[{x:0,y:0,hp:16,maxhp:16,atk:4,arm:1,def:null}],
  floor:[],traps:[],inv:Array(26).fill(null),wielded:-1,worn:-1,depth:1,turn:0,
@@ -70,7 +85,7 @@ function gen(depth){
   if(nr){const p=rooms[nr-1];
    for(let x=Math.min(p.cx,r.cx);x<=Math.max(p.cx,r.cx);x++)if(G.map[p.cy][x]===' ')G.map[p.cy][x]='#';
    for(let y=Math.min(p.cy,r.cy);y<=Math.max(p.cy,r.cy);y++)if(G.map[y][r.cx]===' ')G.map[y][r.cx]='#';}
-  rooms.push(r); nr++; }
+  r.theme=THEMES[ri(THEMES.length)]; rooms.push(r); nr++; }
  PL().x=rooms[0].cx; PL().y=rooms[0].cy;
  G.map[rooms[nr-1].cy][rooms[nr-1].cx]='>';
  G.ent.length=1;
@@ -97,7 +112,7 @@ function gen(depth){
  if(ri(100)<45){ const r=rooms[ri(nr)],x=rr(r.x,r.x+r.w-1),y=rr(r.y,r.y+r.h-1);
   if(walk(x,y)&&!entAt(x,y)){ const d=MONS[ri(100)<40?8:7];
    G.ent.push({x,y,hp:d.hp,maxhp:d.hp,atk:d.atk,arm:2,def:d}); } }
- G.wares=[]; G.depth=depth;
+ G.rooms=rooms; G.wares=[]; G.depth=depth;
 }
 function los(x0,y0,x1,y1){ let dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),
  sx=x0<x1?1:-1,sy=y0<y1?1:-1,err=dx+dy;
@@ -125,7 +140,8 @@ const PARTS=['shoulder','ribs','thigh','arm','chest','flank','jaw','knee'];
 const VERBS=['slash','stab','club','rake','smash','pierce','hack','jab'];
 function attack(a,d){ const an=a.def?a.def.name:'You',dn=d.def?d.def.name:'you';
  const wpn=a===PL()&&G.wielded>=0?G.inv[G.wielded].name:(a.def?'claws':'fists');
- if(ri(100)<25){G.msg=`${an} swing${a.def?'s':''} ${wpn} at ${dn} — miss! (${dn} HP ${Math.max(0,d.hp)}/${d.maxhp})`;
+ if(ri(100)<25){const rm=roomAt(a.x,a.y);
+  G.msg=`${an} swing${a.def?'s':''} ${wpn} at ${dn} — miss${rm?`, footing poor on ${rm.theme.foot}`:''}! (${dn} HP ${Math.max(0,d.hp)}/${d.maxhp})`;
   log(G.msg);return}
  const raw=rr(1,a.atk),dmg=Math.max(1,raw-d.arm); d.hp-=dmg;
  G.msg=`${an} ${VERBS[ri(VERBS.length)]}${a.def?'s':''} ${dn}'s ${PARTS[ri(PARTS.length)]} with ${wpn}: ${dmg} dmg`+
@@ -228,6 +244,7 @@ function draw(){ fov();
  if(G.msg&&G.msg!==lastMsg){ if(!/hit|miss|slash|stab|club|rake|smash|pierce|hack|jab/.test(G.msg))log(G.msg);
   lastMsg=G.msg; }
  document.getElementById('log').innerHTML=G.log.join('');
+ document.getElementById('look').textContent=lookText();
  const st=document.getElementById('status'),gm=document.getElementById('game');
  st.innerHTML=`HP ${PL().hp}/${PL().maxhp} · Lv ${G.level} · XP ${G.xp}/${G.level*20} · `+
   `<span class="gold">Gold ${G.gold}</span> · Depth ${G.depth} · Turn ${G.turn}<br>${G.msg}`;
