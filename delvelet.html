@@ -14,7 +14,10 @@ padding:6px 12px;margin:4px;cursor:pointer;font-family:inherit}
 </style></head><body>
 <h1>⚔️ Delvelet</h1>
 <div id="status"></div>
+<div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;justify-content:center">
 <div id="game" tabindex="0"></div>
+<div id="log" style="width:320px;height:380px;overflow-y:auto;background:#000;border:1px solid #30363d;
+border-radius:8px;padding:10px;font-size:12.5px;line-height:1.5"></div></div>
 <div><button onclick="newGame()">New game</button>
 <button onclick="saveGame()">Save</button><button onclick="loadGame()">Load</button></div>
 <p id="help">hjkl / arrows / yubn move · bump to attack or trade · g pick up · i inventory
@@ -51,7 +54,7 @@ function newGame(seed){ rng=(seed||Date.now())>>>0||1;
  G={map:[],seen:[],vis:[],ent:[{x:0,y:0,hp:16,maxhp:16,atk:4,arm:1,def:null}],
  floor:[],traps:[],inv:Array(26).fill(null),wielded:-1,worn:-1,depth:1,turn:0,
  xp:0,level:1,gold:20,cha:10,over:0,msg:'Welcome to Delvelet. Find the stairs (>).',
- wares:[],prices:[],greed:100,mode:'play'};
+ wares:[],prices:[],greed:100,mode:'play',log:[]};
  gen(1); draw(); document.getElementById('game').focus(); }
 const PL=()=>G.ent[0], inb=(x,y)=>x>=0&&y>=0&&x<W&&y<H;
 const walk=(x,y)=>inb(x,y)&&'.# >'.includes(G.map[y][x])&&G.map[y][x]!==' ';
@@ -116,10 +119,19 @@ function gainXP(e){ const gain=e.def.hp+e.def.atk*2+G.depth; G.xp+=gain;
   if(G.level%2===0)PL().atk++; if(G.level%3===0)G.cha++;
   G.msg=`Welcome to level ${G.level}! (+${gain} XP)`;}
  else G.msg=`You kill the ${e.def.name}. (+${gain} XP)`; }
+function log(msg){ G.log.unshift(`<div><span class="dim">T${G.turn}</span> ${msg.slice(0,140)}</div>`);
+ G.log=G.log.slice(0,60); }
+const PARTS=['shoulder','ribs','thigh','arm','chest','flank','jaw','knee'];
+const VERBS=['slash','stab','club','rake','smash','pierce','hack','jab'];
 function attack(a,d){ const an=a.def?a.def.name:'You',dn=d.def?d.def.name:'you';
- if(ri(100)<25){G.msg=`${an} miss${a.def?'es':''} ${dn}.`;return}
- const dmg=Math.max(1,rr(1,a.atk)-d.arm); d.hp-=dmg;
- G.msg=`${an} hit${a.def?'s':''} ${dn} for ${dmg}.${d.hp<=0?(d.def?' It dies!':' You die...'):''}`;
+ const wpn=a===PL()&&G.wielded>=0?G.inv[G.wielded].name:(a.def?'claws':'fists');
+ if(ri(100)<25){G.msg=`${an} swing${a.def?'s':''} ${wpn} at ${dn} — miss! (${dn} HP ${Math.max(0,d.hp)}/${d.maxhp})`;
+  log(G.msg);return}
+ const raw=rr(1,a.atk),dmg=Math.max(1,raw-d.arm); d.hp-=dmg;
+ G.msg=`${an} ${VERBS[ri(VERBS.length)]}${a.def?'s':''} ${dn}'s ${PARTS[ri(PARTS.length)]} with ${wpn}: ${dmg} dmg`+
+  `${d.arm?` (${raw}-${d.arm} armor)`:''}. ${dn} HP ${Math.max(0,d.hp)}/${d.maxhp}`+
+  `${d.hp<=0?(d.def?' — dead!':' — you die...'):''}`;
+ log(G.msg);
  if(d===PL()&&d.hp<=0)G.over=1;
  if(a===PL()&&d.def&&d.hp<=0){maybeDrop(d);gainXP(d);} }
 function moveOrAttack(e,dx,dy){ const nx=e.x+dx,ny=e.y+dy,t=entAt(nx,ny);
@@ -211,7 +223,11 @@ function tradeKey(k){
    G.msg=`Bought ${G.wares[i].name} for ${G.prices[i]} gold.`;
    G.wares.splice(i,1);G.prices.splice(i,1)}}
  draw(); }
+let lastMsg='';
 function draw(){ fov();
+ if(G.msg&&G.msg!==lastMsg){ if(!/hit|miss|slash|stab|club|rake|smash|pierce|hack|jab/.test(G.msg))log(G.msg);
+  lastMsg=G.msg; }
+ document.getElementById('log').innerHTML=G.log.join('');
  const st=document.getElementById('status'),gm=document.getElementById('game');
  st.innerHTML=`HP ${PL().hp}/${PL().maxhp} · Lv ${G.level} · XP ${G.xp}/${G.level*20} · `+
   `<span class="gold">Gold ${G.gold}</span> · Depth ${G.depth} · Turn ${G.turn}<br>${G.msg}`;
