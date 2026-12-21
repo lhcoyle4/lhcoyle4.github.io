@@ -160,7 +160,7 @@ function attack(a,d){ const an=a.def?a.def.name:'You',dn=d.def?d.def.name:'you';
  G.msg=`${an} ${VERBS[ri(VERBS.length)]}${a.def?'s':''} ${dn}'s ${PARTS[ri(PARTS.length)]} with ${wpn}: ${dmg} dmg`+
   `${d.arm?` (${raw}-${d.arm} armor)`:''}. ${dn} HP ${Math.max(0,d.hp)}/${d.maxhp}`+
   `${d.hp<=0?(d.def?' — dead!':' — you die...'):''}`;
- log(G.msg);
+ log(G.msg+(DEBUG?` [hit ${hitRoll}>=25, dmg 1d${a.atk}=${raw}, armor ${d.arm}]`:''));
  if(d===PL()&&d.hp<=0)G.over=1;
  if(a===PL()&&d.def&&d.hp<=0){maybeDrop(d);gainXP(d);} }
 function moveOrAttack(e,dx,dy){ const nx=e.x+dx,ny=e.y+dy,t=entAt(nx,ny);
