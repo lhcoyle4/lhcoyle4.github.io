@@ -170,6 +170,8 @@ function moveOrAttack(e,dx,dy){ const nx=e.x+dx,ny=e.y+dy,t=entAt(nx,ny);
   G.map[ny][nx]='#';G.msg='You find a secret door!';return 1}
  if(walk(nx,ny)&&G.map[ny][nx]!=='S'){e.x=nx;e.y=ny;return 1} return 0 }
 function ai(e){ if(e.def.ai==='trade')return;
+ const _dx=PL().x-e.x,_dy=PL().y-e.y,_dist=Math.abs(_dx)+Math.abs(_dy);
+ if(DEBUG&&_dist<=10)log(`[AI] ${e.def.name} (${e.x},${e.y}) hp ${e.hp}/${e.maxhp} dist ${_dist} sees=${_dist<=8&&los(e.x,e.y,PL().x,PL().y)} mode=${e.def.ai}`);
  const dx=PL().x-e.x,dy=PL().y-e.y,dist=Math.abs(dx)+Math.abs(dy);
  const sees=dist<=8&&los(e.x,e.y,PL().x,PL().y);
  if(sees&&dist===1){attack(e,PL());return}
@@ -266,7 +268,9 @@ function draw(){ fov();
    `${G.wielded===i?' (wielded)':''}${G.worn===i?' (worn)':''}\n`}});
   gm.textContent=h+(any?'':' (empty)\n'); return }
  if(G.mode==='trade'){ let h=`${trader.def.name} (greed x${(G.greed/100).toFixed(2)}) · Your gold: ${G.gold}\n\n`;
-  G.wares.forEach((d,i)=>h+=` ${'abcdefgh'[i]} - ${d.name.padEnd(28)} ${G.prices[i]} gold\n`);
+  G.wares.forEach((d,i)=>{h+=` ${'abcdefgh'[i]} - ${d.name.padEnd(28)} ${G.prices[i]} gold`;
+   if(DEBUG)h+=`  [base ${basePrice(d)} x scarcity ${scarcity(d)}% x greed ${G.greed}% x cha ${Math.max(90,Math.min(110,100-(G.cha-10)))}%]`;
+   h+='\n'});
   h+=`\n${G.sellNext?'Sell which pack item? (letter)':'letter=buy · s+letter=sell (40%) · q=leave'}\nPack:\n`;
   G.inv.forEach((d,i)=>{if(d)h+=`  ${'abcdefghijklmnopqrstuvwxyz'[i]} - ${d.name.padEnd(28)} sells ${Math.floor(priceOf(d)*2/5)}\n`});
   gm.textContent=h; return }
@@ -284,6 +288,7 @@ function draw(){ fov();
   html+=cls?`<span class="${cls}">${c}</span>`:c; }
   html+='\n'; }
  gm.innerHTML=html;
+ if(DEBUG)st.innerHTML+=`<br><span class="dim">[debug] rng=${rng} ents=${G.ent.filter(e=>e.hp>0).length} floor=${G.floor.length} traps=${G.traps.length} cha=${G.cha} wielded=${G.wielded>=0?G.inv[G.wielded].name:'none'} worn=${G.worn>=0?G.inv[G.worn].name:'none'}</span>`;
  if(G.over)st.innerHTML+=`<br><b>${G.over===1?'You died.':'You quit.'} Depth ${G.depth}, ${G.turn} turns. New game to retry.</b>`; }
 function saveGame(){ localStorage.delvelet=JSON.stringify({rng,G,
  ent:G.ent.map(e=>({...e,def:e.def?MONS.indexOf(e.def):-1})),
