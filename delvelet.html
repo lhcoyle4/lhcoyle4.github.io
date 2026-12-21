@@ -113,6 +113,18 @@ function gen(depth){
   if(walk(x,y)&&!entAt(x,y)){ const d=MONS[ri(100)<40?8:7];
    G.ent.push({x,y,hp:d.hp,maxhp:d.hp,atk:d.atk,arm:2,def:d}); } }
  G.rooms=rooms; G.wares=[]; G.depth=depth;
+ /* connectivity guarantee: stairs must be reachable from spawn */
+ const seen=new Set([PL().x+','+PL().y]),q=[[PL().x,PL().y]];
+ while(q.length){const[x,y]=q.pop();
+  for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;
+   if(inb(nx,ny)&&walk(nx,ny)&&G.map[ny][nx]!=='S'&&!seen.has(nx+','+ny)){
+    seen.add(nx+','+ny);q.push([nx,ny])}}}
+ const sx=rooms[nr-1].cx,sy=rooms[nr-1].cy;
+ if(!seen.has(sx+','+sy)){ /* carve an emergency corridor */
+  let x=PL().x,y=PL().y;
+  while(x!==sx){x+=Math.sign(sx-x);if(G.map[y][x]===' '||G.map[y][x]==='S')G.map[y][x]='#'}
+  while(y!==sy){y+=Math.sign(sy-y);if(G.map[y][x]===' '||G.map[y][x]==='S')G.map[y][x]='#'}
+  G.map[sy][sx]='>'; }
 }
 function los(x0,y0,x1,y1){ let dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),
  sx=x0<x1?1:-1,sy=y0<y1?1:-1,err=dx+dy;
